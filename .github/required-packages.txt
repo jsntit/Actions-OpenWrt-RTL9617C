@@ -9,7 +9,7 @@
 
 # ---------------------------------------------------------------
 # RTL9617C 原生 PON / PE 协处理器 / QoS-v2 硬件流控与 DPI
-# 注：FXS（PT1500-H10）与 rtw89/WFO（TYFZA1）属于单机型 DEVICE_PACKAGES，
+# 注：FXS、rtw89/WFO、FPGA 提取工具属于各机型 DEVICE_PACKAGES，
 #     通过 PER_DEVICE_ROOTFS=y 按机型自动并入，不写进通用清单。
 rtl9617c-pon-control
 rtl9617c-pe-offload

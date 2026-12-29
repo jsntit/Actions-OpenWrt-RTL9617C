@@ -24,8 +24,8 @@
 2. 点 **Run workflow**，核对参数（默认分支 `main`）：
    - **source**：默认 `lyq1996/rtl9617c-openwrt`（也可选 `crysister/rtl9617c-immortalwrt` 或 `fork`）
    - **branch**：默认 `auto`，**按 `source` 自动切换**（`lyq1996` → `refactor`，`crysister` → `master`），无需手动修改；需要编指定分支时才手填覆盖
-   - **soc**：`rtl9617c`
-   - **profile**：下拉选机型；选 `all` = 全部 3 款机型一起编
+   - **soc**：`rtl9617c`（自动对齐上游 `taurus/generic` target，同时兼容旧分支 `rtl9617c/generic`）
+   - **profile**：下拉选机型；选 `all` = 全部 10 款机型一起编
    - **profile_custom**：一般留空；上游新增下拉里还没有的机型时才填，**填了会覆盖上面的选择**
    - **config_file**：`auto`（自动加载 `configs/rtl9617c.config`）
    - **reuse_toolchain**：`true`（默认）= 命中缓存跳过工具链；`false` = 强制重编工具链
@@ -44,14 +44,21 @@
 
 ## 支持机型表
 
-均采用 `rtl9617c/generic` + `PER_DEVICE_ROOTFS=y`，构建系统会按机型自动合入 `target/linux/rtl9617c/image/Makefile` 中定义的专属驱动包：
+均采用上游 `taurus/generic` + `PER_DEVICE_ROOTFS=y`（同时向下兼容旧分支 `rtl9617c/generic`），构建系统会按机型自动合入 `target/linux/taurus/image/Makefile` 中定义的专属驱动包：
 
 | `profile` | 型号 | 硬件与专属包说明 |
 |---|---|---|
-| `youhua_pt1500_h10_2p5g` | 友华 Youhua PT1500-H10 (2.5G) | 10G PON + 2.5G 口 + **原生 ARM64 FXS 电话口**（自动并入 `kmod-rtl9617c-fxs`、`rtl9617c-fxs-tools`、`luci-app-rtl9617c-fxs` 及中文包） |
+| `youhua_pt1500_h10_2p5g` | 友华 Youhua PT1500-H10 (2.5G) | 10G PON + 2.5G 口 + **原生 FXS 电话口**（自动并入 `audio-support`、`kmod-rtl9617c-fxs`、`rtl9617c-fxs-tools`） |
 | `youhua_pt1500_h01_2p5g` | 友华 Youhua PT1500-H01 (2.5G) | 10G PON + 2.5G 口，无电话口精简版 |
-| `tianyi_tyfza1_2p5g` | 天邑 Tianyi TYFZA1 (2.5G) | 10G PON + 2.5G 口 + **Wi-Fi 6 WFO 硬件加速**（自动并入 `wpad-mbedtls`、`kmod-rtw89-8852ce`、`kmod-rtw89-8192xbe`、`kmod-rtl9617c-wfo`） |
-| `all` | 以上全部 3 款 | 一次编译所有 RTL9617C 机型 |
+| `youhua_pt1570_h10_cu_2p5g` | 友华 Youhua PT1570-H10-CU (2.5G 联通版) | 10G PON + 2.5G 口 + **Wi-Fi 6 WFO**（`wpad-mbedtls`、`kmod-rtw89-8852ce`、`kmod-rtw89-8192xbe`、`kmod-rtl9617c-wfo`）+ **原生 FXS 电话口** |
+| `youhua_pt1570_h10_ct_2p5g` | 友华 Youhua PT1570-H10-CT (2.5G 电信版) | 10G PON + 2.5G 口 + **Wi-Fi 6 WFO** + **原生 FXS 电话口** |
+| `youhua_pt1570_r10_4ge` | 友华 Youhua PT1570-R10 (4GE) | 10G PON + 4 千兆口 + **Wi-Fi 6 WFO**（无电话口） |
+| `tianyi_tyfza1_2p5g` | 天邑 Tianyi TYFZA1 (2.5G FPGA 版) | 10G PON + 2.5G 口 + **Wi-Fi 6 WFO** + **原生 FXS 电话口** + FPGA 固件提取（`squashfs-tools-unsquashfs`） |
+| `tianyi_tyfza1_4ge` | 天邑 Tianyi TYFZA1 (4GE FPGA 版) | 10G PON + 4 千兆口 + **Wi-Fi 6 WFO** + **原生 FXS 电话口** + FPGA 固件提取 |
+| `tianyi_tyfza1_2p5g_asic` | 天邑 Tianyi TYFZA1 (2.5G ASIC 版) | 10G PON + 2.5G 口 + **Wi-Fi 6 WFO** + **原生 FXS 电话口**（无 FPGA） |
+| `tianyi_tyfza1_4ge_asic` | 天邑 Tianyi TYFZA1 (4GE ASIC 版) | 10G PON + 4 千兆口 + **Wi-Fi 6 WFO** + **原生 FXS 电话口**（无 FPGA） |
+| `tianyi_tyfca1_2p5g` | 天邑 Tianyi TYFCA1 (2.5G) | 10G PON + 2.5G 口 + **Wi-Fi 6 WFO**（无电话口） |
+| `all` | 以上全部 10 款 | 一次编译所有 Taurus (RTL9617C) 机型 |
 
 ---
 
@@ -63,7 +70,7 @@
 - **双核 800 MHz PE0/PE1 协处理器卸载**：`rtl9617c-pe-offload` + `luci-app-rtl9617c-pe`（FQ-CoDel / IPSec ESP / SRv6 / IPTV 组播硬件直发 / 闲时自动关钟省电）
 - **智能硬件流控与首包 DPI（v2）**：`luci-app-rtl9617c-qos-v2`（TLS/QUIC SNI 首包识别、8-VoQ 硬件队列、POL2 硬件限速与流量审计；与 v1 `luci-app-rtl9617c-qos` 互斥）
 - **硬件转发与网络基础**：L2/L3 FE 流表卸载（`kmod-nf-flow`、`kmod-nft-offload`、`kmod-nf-conntrack-bridge`、`kmod-nft-tproxy`）、`kmod-wireguard`、`kmod-tcp-bbr`、`kmod-sched-cake`
-- **首页增强**：编译期自动执行 `feeds/rtl9617c/apply-luci-patches.sh`，在 LuCI 首页展示 SoC 温度与 TRNG 硬件熵源
+- **首页增强**：内置 `luci-app-rtl9617c-status-temp`（来自上游 `rtl9617c_toys` feed，替代已废弃的 `apply-luci-patches.sh`），在 LuCI 首页展示 SoC 温度
 
 ### 2. 附加插件组合
 

@@ -132,12 +132,29 @@ jobs:
         if [ -d feeds/rtl9617c ]; then
           ./scripts/feeds install -a -f -p rtl9617c
         fi
+        if [ -d feeds/rtl9617c_toys ]; then
+          ./scripts/feeds install -a -f -p rtl9617c_toys
+        fi
 
     - name: 载入基准配置
       run: |
         cd /workdir/openwrt
         cp "$GITHUB_WORKSPACE/configs/${SOC}.config" .config
-        echo "✅ 已载入 configs/${SOC}.config"
+        # 自动对齐上游目标平台名（新版为 taurus，兼容旧分支 rtl9617c）
+        if [ -d "target/linux/taurus" ]; then
+          TARGET_BOARD="taurus"
+        elif [ -d "target/linux/rtl9617c" ]; then
+          TARGET_BOARD="rtl9617c"
+        else
+          echo "::error::未找到 target/linux/taurus 或 target/linux/rtl9617c"
+          exit 1
+        fi
+        sed -i -E "/^CONFIG_TARGET_(taurus|rtl9617c)[=_]|^# CONFIG_TARGET_(taurus|rtl9617c)[ =_]/d" .config
+        {
+          echo "CONFIG_TARGET_${TARGET_BOARD}=y"
+          echo "CONFIG_TARGET_${TARGET_BOARD}_generic=y"
+        } >> .config
+        echo "✅ 已载入 configs/${SOC}.config（目标平台: ${TARGET_BOARD}/generic）"
         make defconfig
         echo "--- 工具链参数 ---"
         grep -E "^CONFIG_(GCC_VERSION|BINUTILS_VERSION|LIBC|TARGET_SUFFIX|ARCH|CPU_TYPE)=" .config
@@ -312,5 +329,5 @@ jobs:
             echo "| 缓存 | ❌ 保存失败：${{ steps.save.outcome }} |"
           fi
           echo ""
-          echo "> 固件构建（PonWrt Builder）会在 \`reuse_toolchain=true\` 时自动命中这个缓存。"
+          echo "> 固件构建（RTL9617C OpenWrt Builder）会在 \`reuse_toolchain=true\` 时自动命中这个缓存。"
         } >> "$GITHUB_STEP_SUMMARY"
